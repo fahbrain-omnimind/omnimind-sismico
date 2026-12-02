@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "OmniMind Sismológico-Ambiental — Portal Público e Verificação Matemática"
+message: "Se você reproduzir, verificar ou utilizar estes dados, métricas ou scripts em pesquisa acadêmica, técnica ou científica, por favor cite conforme abaixo."
+type: software
+authors:
+  - family-names: "da Silva"
+    given-names: "Fabrício"
+    alias: "fahbrain"
+  - name: "OmniMind Sovereign"
+repository-code: "https://github.com/fahbrain-omnimind/omnimind-sismico"
+license: CC-BY-NC-SA-4.0
+keywords:
+  - seismology
+  - bayesian-ppv
+  - stress-accumulation-index
+  - reproducible-science
+  - omnimind
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.18395977
+    description: "OmniMind Primary DOI"
+  - type: doi
+    value: 10.5281/zenodo.18392000
+    description: "Doxiwehu OmniMind Framework"
+  - type: doi
+    value: 10.5281/zenodo.18264479
+    description: "Digital Rights"
