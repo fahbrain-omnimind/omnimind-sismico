@@ -74,7 +74,7 @@
   <div class="badges">
     <span class="tag tag-cyan">Janela 30d · M≥6.5</span>
     <span class="tag">NASA/JPL &amp; Efemérides</span>
-    <span class="tag">CC-BY-NC-SA 4.0</span>
+    <span class="tag">Apache-2.0</span>
   </div>
 </header>
 <div class="sub" id="gen">carregando snapshots…</div>
@@ -263,7 +263,7 @@ Promise.all([
   document.getElementById('foot').innerHTML =
     `<b>Metodologia:</b> ${esc(meta.honesty_note)}<br>` +
     `<b>Fontes:</b> ${Object.entries(meta.sources).map(([k,v])=>`<b>${esc(k)}</b>: ${esc(v)}`).join(' · ')}<br>` +
-    `<b>Reprodução &amp; Citação:</b> Código de verificação em <code>verify_calculations.py</code> · Licença CC-BY-NC-SA 4.0 (reprodução científica permitida mediante citação, ver <code>LICENSE</code> e <code>CITATION.cff</code>).<br>` +
+    `<b>Reprodução, Citação &amp; Ecossistema:</b> Verificação em <code>verify_calculations.py</code> · Dicionário em <code>data/README.md</code> · Licença <b>Apache-2.0</b> (ver <code>LICENSE</code> e <code>CITATION.cff</code>) · <a href="https://github.com/fahbrain-omnimind/omni_worker" target="_blank" rel="noopener">omni_worker</a> · <a href="https://github.com/fahbrain-omnimind/Doxihewu-OmniMind-Kernel" target="_blank" rel="noopener">Doxihewu-OmniMind-Kernel</a> · <a href="https://github.com/sponsors/fahbrain-omnimind" target="_blank" rel="noopener">Sponsor</a>.<br>` +
     `Dados públicos USGS/NOAA/Open-Meteo/NASA-JPL processados pelo OmniMind. Snapshots estáticos — não é feed ao vivo.`;
 })
 .catch(err=>{
