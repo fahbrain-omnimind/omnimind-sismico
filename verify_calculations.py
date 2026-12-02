@@ -80,6 +80,7 @@ def verify_snapshots() -> list[str]:
         "climate_indices.json",
         "geo_hazards.json",
         "weather_sjrp.json",
+        "orbital_signals.json",
     ]
     for name in required:
         if not (DATA_DIR / name).exists():
