@@ -420,6 +420,46 @@
           </div>
         </div>
       </div>
+
+      <!-- Space Weather, Base44 Pulse & Astro Catalogs (Euclid / Vera Rubin / SDSS / GWOSC) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 panel rounded-2xl p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-100">Clima Espacial &amp; Pulso Base44 Consolidado</h2>
+              <p class="text-xs text-slate-400 mt-0.5">NOAA SWPC (Kp / Bz / F10.7) + Quádrupla Multiescala</p>
+            </div>
+            <span id="swStatusBadge" class="mono text-[11px] text-emerald-300">—</span>
+          </div>
+          <div id="spaceWeatherGrid" class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          <div id="base44PulseBox" class="mt-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300"></div>
+        </div>
+
+        <div class="lg:col-span-7 panel rounded-2xl p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-100">Catálogos Astrofísicos (SDSS · Vera Rubin · Euclid · GWOSC)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Quasares de alto redshift (Euclid) e bases públicas HuggingFace</p>
+            </div>
+            <span id="sdssRowsBadge" class="mono text-[11px] text-cyan-300">—</span>
+          </div>
+          <div id="hfCatalogChips" class="mt-3 flex flex-wrap gap-1.5"></div>
+          <div class="mt-3 overflow-x-auto custom-scroll">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-[#0d1420] text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-3 font-medium">Quasar Euclid</th>
+                  <th class="py-2 px-3 font-medium">RA (°)</th>
+                  <th class="py-2 px-3 font-medium">Dec (°)</th>
+                  <th class="py-2 px-3 font-medium">Redshift (z)</th>
+                  <th class="py-2 px-3 font-medium">Setor D15</th>
+                </tr>
+              </thead>
+              <tbody id="euclidTbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Footer -->
@@ -1165,6 +1205,36 @@
       const upBodies = (eph.bodies || []).filter(b => b.above_horizon);
       document.getElementById('aboveHorizonChips').innerHTML = upBodies.map(b =>
         `<span class="mono rounded-lg border border-slate-700/80 bg-slate-900/80 px-2 py-1 text-[11px] text-slate-200">${esc(b.name)} <span class="text-cyan-400">${esc(b.alt_deg)}°</span> <span class="text-slate-500">${esc(b.cardinal || '')}</span></span>`
+      ).join('');
+
+      // Space Weather & Base44 Pulse
+      const sw = orb.space_weather || {};
+      const b44 = orb.base44_pulse || {};
+      document.getElementById('swStatusBadge').textContent = sw.status || 'NOAA SWPC';
+      const swItems = [
+        ['Índice Kp', sw.kp_index ?? '—'],
+        ['Bz GSM (nT)', sw.bz_gsm ?? '—'],
+        ['Vento Solar', sw.solar_wind_speed_kms != null ? `${sw.solar_wind_speed_kms} km/s` : '—'],
+        ['Fluxo F10.7', sw.f107_sfu != null ? `${sw.f107_sfu} sfu` : '—'],
+        ['CME Ativa', sw.cme_active == null ? '—' : (sw.cme_active ? 'Sim' : 'Não')],
+        ['Memória Cósmica', fmt((orb.astro_catalogs || {}).cosmic_memory_total || 0)]
+      ];
+      document.getElementById('spaceWeatherGrid').innerHTML = swItems.map(([k, v]) =>
+        `<div class="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5"><div class="text-[10px] text-slate-400">${esc(k)}</div><div class="mono text-sm font-semibold text-slate-100 mt-0.5">${esc(v)}</div></div>`
+      ).join('');
+      document.getElementById('base44PulseBox').innerHTML =
+        `<div class="flex flex-wrap justify-between gap-2"><span class="font-semibold text-cyan-300">Pulso Base44 (${esc(b44.state || 'local')})</span><span class="mono text-slate-400">ciclo ${fmt(b44.cycle)}</span></div>` +
+        `<div class="mono text-[11px] text-slate-300 mt-1.5">Φ=${esc(b44.d13_phi ?? '—')} · Ψ=${esc(b44.psi ?? '—')} · σ=${esc(b44.sigma ?? '—')} · ε=${esc(b44.epsilon ?? '—')} (Σ=${esc(b44.quadruple_sum ?? '—')})</div>` +
+        `<div class="text-[11px] text-slate-400 mt-1">Atenção Astro/Bio: <span class="mono text-amber-300">${esc(b44.astro_flow ?? '—')} / ${esc(b44.bio_flow ?? '—')}</span> · TNS/Hawkes: <span class="mono text-emerald-300">${b44.wis_hawkes_ready ? 'pronto' : '—'}</span></div>`;
+
+      // Astro Catalogs (SDSS, Rubin, Euclid, GWOSC)
+      const ac = orb.astro_catalogs || {};
+      document.getElementById('sdssRowsBadge').textContent = `SDSS: ${fmt(ac.sdss_total_rows || 0)} linhas · Euclid: ${fmt(ac.euclid_quasars_count || 0)} quasares`;
+      document.getElementById('hfCatalogChips').innerHTML = (ac.hf_repos || []).map(r =>
+        `<a href="https://huggingface.co/datasets/${esc(r)}" target="_blank" rel="noopener" class="mono rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/20">${esc(r)}</a>`
+      ).join('');
+      document.getElementById('euclidTbody').innerHTML = (ac.euclid_quasars || []).map(q =>
+        `<tr class="hover:bg-slate-800/35"><td class="py-2 px-3 mono text-slate-100">${esc(q.id)}</td><td class="py-2 px-3 mono text-slate-300">${esc(q.ra)}</td><td class="py-2 px-3 mono text-slate-300">${esc(q.dec)}</td><td class="py-2 px-3 mono text-amber-300 font-semibold">${esc(q.z)}</td><td class="py-2 px-3 mono text-cyan-300">${esc(q.sector || '—')}</td></tr>`
       ).join('');
     }
 
