@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniMind Sismológico-Ambiental</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --txt:#e6edf3; --mut:#8b949e; --acc:#58a6ff; --warn:#f85149; --ok:#3fb950; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--txt); font-family:-apple-system,'Segoe UI',Roboto,sans-serif; padding:16px; }
+  h1 { font-size:1.4rem; margin-bottom:4px; }
+  h2 { font-size:1rem; color:var(--acc); margin:18px 0 8px; }
+  .sub { color:var(--mut); font-size:.8rem; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:8px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; }
+  .kpi { font-size:1.8rem; font-weight:700; }
+  .kpi small { font-size:.75rem; color:var(--mut); font-weight:400; display:block; }
+  .warn { color:var(--warn); } .ok { color:var(--ok); }
+  #map { height:420px; border-radius:8px; border:1px solid var(--border); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:900px){ .row{grid-template-columns:1fr;} }
+  canvas { max-height:280px; }
+  table { width:100%; border-collapse:collapse; font-size:.78rem; }
+  th,td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  th { color:var(--mut); font-weight:600; }
+  .scroll { max-height:340px; overflow-y:auto; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:.7rem; background:#21262d; border:1px solid var(--border); }
+  footer { margin-top:24px; color:var(--mut); font-size:.72rem; line-height:1.5; border-top:1px solid var(--border); padding-top:12px; }
+</style>
+</head>
+<body>
+<h1>🌍 OmniMind Sismológico-Ambiental</h1>
+<div class="sub" id="gen">carregando…</div>
+
+<div class="grid" id="kpis"></div>
+
+<h2>Mapa — sismos M≥4.0 (90 dias, USGS)</h2>
+<div id="map"></div>
+
+<div class="row">
+  <div class="card"><h2>Emissões mensais por magnitude</h2><canvas id="chMonthly"></canvas></div>
+  <div class="card"><h2>Previsões: desfechos mensais</h2><canvas id="chOutcomes"></canvas></div>
+</div>
+
+<div class="row">
+  <div class="card"><h2>Índices climáticos (mensal)</h2><canvas id="chClimate"></canvas></div>
+  <div class="card"><h2>Clima local — São José do Rio Preto/SP (médias diárias)</h2><canvas id="chWeather"></canvas></div>
+</div>
+
+<h2>Alertas preditivos ativos (células 5°×5°, janela 30d)</h2>
+<div class="card scroll"><table id="alerts"><thead><tr>
+<th>Célula</th><th>SAI</th><th>Razão</th><th>CRI</th><th>PPV bayes.</th><th>Surpresa</th><th>Track record</th><th>Janela até</th>
+</tr></thead><tbody></tbody></table></div>
+
+<h2>Riscos geológicos catalogados</h2>
+<div class="grid" id="geo"></div>
+
+<footer id="foot"></footer>
+
+<script>
+const J = n => fetch('data/'+n).then(r=>r.json());
+const fmt = n => n==null?'—':Number(n).toLocaleString('pt-BR');
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+Promise.all([J('meta.json'),J('events_90d.json'),J('events_monthly.json'),J('predictions.json'),J('climate_indices.json'),J('geo_hazards.json'),J('weather_sjrp.json')])
+.then(([meta,ev,mon,pred,cli,geo,wth])=>{
+  document.getElementById('gen').textContent =
+    `Dados gerados em ${meta.generated_at} · fontes: ${Object.values(meta.sources).join(' · ')}`;
+
+  // KPIs
+  const big = ev.events.filter(e=>e.m>=6).length, m65 = ev.events.filter(e=>e.m>=6.5).length;
+  const st = pred.stats;
+  document.getElementById('kpis').innerHTML = [
+    [ev.count,'sismos M≥4.0 (90d)'],[m65,'M≥6.5 (90d)'],[big,'M≥6.0 (90d)'],
+    [fmt(st.total),'previsões emitidas'],[st.confirmed,'confirmadas'],[st.falsified,'falsificadas'],
+    [st.ppv_pct+'%','PPV global'],[pred.alerts.length,'alertas ativos'],
+  ].map(([v,l])=>`<div class="card"><div class="kpi">${v}<small>${l}</small></div></div>`).join('');
+
+  // Mapa
+  const map = L.map('map').setView([20,0],2);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+  ev.events.forEach(e=>{
+    const col = e.m>=6?'#f85149':e.m>=5?'#f0883e':e.m>=4.5?'#d29922':'#58a6ff';
+    L.circleMarker([e.lat,e.lon],{radius:Math.min(4+e.m,12),color:col,fillOpacity:.75,weight:1})
+     .bindPopup(`<b>M${e.m}</b> — ${esc(e.place)}<br>${e.t}<br>prof ${e.depth??'?'} km`)
+     .addTo(map);
+  });
+
+  // Monthly events
+  const months=[...new Set(Object.keys(mon.series))].sort();
+  const bkeys=['m40_45','m45_55','m55_65','m65+'];
+  const colors=['#58a6ff','#3fb950','#d29922','#f85149'];
+  new Chart(chMonthly,{type:'bar',data:{labels:months,datasets:bkeys.map((b,i)=>({label:b,data:months.map(m=>mon.series[m]?.[b]||0),backgroundColor:colors[i]}))},
+    options:{responsive:true,plugins:{legend:{labels:{color:'#e6edf3'}}},scales:{x:{ticks:{color:'#8b949e'}},y:{ticks:{color:'#8b949e'}}}}});
+
+  // Outcomes
+  const om=[...new Set(Object.keys(pred.outcomes_monthly))].sort();
+  new Chart(chOutcomes,{type:'line',data:{labels:om,datasets:[
+    {label:'Confirmadas',data:om.map(m=>pred.outcomes_monthly[m].Confirmed),borderColor:'#3fb950',tension:.3},
+    {label:'Falsificadas',data:om.map(m=>pred.outcomes_monthly[m].Falsified),borderColor:'#f85149',tension:.3},
+    {label:'Pendentes',data:om.map(m=>pred.outcomes_monthly[m].Pending),borderColor:'#58a6ff',tension:.3,tension:.3,borderDash:[4,4]}]},
+    options:{responsive:true,plugins:{legend:{labels:{color:'#e6edf3'}}},scales:{x:{ticks:{color:'#8b949e'}},y:{ticks:{color:'#8b949e'}}}}});
+
+  // Climate — pick 4 key indices
+  const pick=['NINO34_ANOM','NAO','PDO','MEI'];
+  const palettes=['#f0883e','#58a6ff','#3fb950','#bc8cff'];
+  new Chart(chClimate,{type:'line',data:{labels:months, datasets:pick.map((k,i)=>{
+    const src = cli.indices[k]||cli[k]||{}; const ks=Object.keys(src).sort();
+    return {label:k,data:months.map(m=>src[m]??null),borderColor:palettes[i],tension:.3,spanGaps:true};
+  })},options:{responsive:true,plugins:{legend:{labels:{color:'#e6edf3'}}},scales:{x:{ticks:{color:'#8b949e'}},y:{ticks:{color:'#8b949e'}}}}});
+
+  // Weather
+  const days=wth.days.map(d=>d.day);
+  new Chart(chWeather,{type:'line',data:{labels:days,datasets:[
+    {label:'Temp °C',data:wth.days.map(d=>d.temp_c),borderColor:'#f0883e',yAxisID:'y',tension:.3},
+    {label:'Umidade %',data:wth.days.map(d=>d.hum_pct),borderColor:'#58a6ff',yAxisID:'y1',tension:.3},
+    {label:'Chuva mm',data:wth.days.map(d=>d.rain_mm),borderColor:'#3fb950',yAxisID:'y2',tension:.3}]},
+    options:{responsive:true,interaction:{mode:'index'},plugins:{legend:{labels:{color:'#e6edf3'}}},
+    scales:{x:{ticks:{color:'#8b949e',maxTicksLimit:12}},y:{position:'left',ticks:{color:'#8b949e'}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'#8b949e'}},y2:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'#8b949e'}}}}});
+
+  // Alerts table
+  document.querySelector('#alerts tbody').innerHTML = pred.alerts.map(a=>`<tr>
+    <td>${a.cell_lat}, ${a.cell_lon}</td><td>${a.sai}</td><td>${a.sai_ratio}</td><td>${a.cri}</td>
+    <td><b>${a.ppv_bayesiano}</b></td><td>${a.surprise}</td>
+    <td><span class="tag">${esc(a.track_record||'—')}</span></td><td>${(a.window_end||'').slice(0,10)}</td></tr>`).join('');
+
+  // Geo hazards
+  document.getElementById('geo').innerHTML = [
+    [fmt(geo.volcanic_eruptions_total),'erupções catalogadas'],
+    [fmt(geo.tsunami_events_total),'eventos de tsunami'],
+    [fmt(geo.cmt_mechanisms_top.length),'mecanismos CMT (top)'],
+  ].map(([v,l])=>`<div class="card"><div class="kpi">${v}<small>${l}</small></div></div>`).join('') +
+  `<div class="card" style="grid-column:1/-1"><h2>Mecanismos de falha (CMT)</h2><div>${geo.cmt_mechanisms_top.map(m=>`<span class="tag">${esc(m.mechanism)} ×${m.n}</span>`).join(' ')}</div></div>`;
+
+  document.getElementById('foot').innerHTML =
+    `<b>Metodologia:</b> ${esc(meta.honesty_note)}<br>` +
+    `Fontes: ${Object.entries(meta.sources).map(([k,v])=>`<b>${k}</b>: ${esc(v)}`).join('<br>')}` +
+    `<br><br>Dados públicos USGS/NOAA/Open-Meteo processados pelo OmniMind. Snapshots estáticos — não é feed ao vivo.`;
+});
+</script>
+</body>
+</html>
