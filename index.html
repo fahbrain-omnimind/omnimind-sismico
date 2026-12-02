@@ -185,7 +185,13 @@ Promise.all([
   ].map(([v,l])=>`<div class="card"><div class="kpi">${esc(v)}<small>${esc(l)}</small></div></div>`).join('');
 
   const map = L.map('map').setView([20,0],2);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+  const layers = {
+    'OSM Escuro (CARTO)': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:18}),
+    'OpenStreetMap Oficial': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}),
+    'Relevo / Topográfico': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap © OpenTopoMap',maxZoom:17})
+  };
+  layers['OSM Escuro (CARTO)'].addTo(map);
+  L.control.layers(layers, null, {position:'topright'}).addTo(map);
   ev.events.forEach(e=>{
     const col = e.m>=6?'#f85149':e.m>=5?'#f0883e':e.m>=4.5?'#d29922':'#58a6ff';
     L.circleMarker([e.lat,e.lon],{radius:Math.min(4+e.m,12),color:col,fillOpacity:.75,weight:1})
