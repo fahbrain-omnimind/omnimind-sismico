@@ -238,6 +238,18 @@
           <div id="recentEventsList" class="mt-3 space-y-2 overflow-y-auto custom-scroll max-h-[470px] pr-1"></div>
         </div>
       </div>
+      <!-- Autonomous Telescope Pointing & ISS Live Conjunction -->
+      <div class="panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Telescópio Autônomo — Momento de Contemplar &amp; ISS</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Sintonia orientada por ε_novelty, déficit histórico, visibilidade local e conjunção ISS × alertas 5°×5°</p>
+          </div>
+          <span id="telDriveBadge" class="mono text-[11px] text-amber-300">—</span>
+        </div>
+        <div id="telChosenBox" class="mt-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-slate-200"></div>
+        <div id="telCandidatesGrid" class="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
     </section>
 
     <!-- TAB 2: PREDICTIONS & CALIBRATION -->
@@ -312,6 +324,18 @@
           </table>
         </div>
       </div>
+      <!-- Autonomous Telescope Pointing & ISS Live Conjunction -->
+      <div class="panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Telescópio Autônomo — Momento de Contemplar &amp; ISS</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Sintonia orientada por ε_novelty, déficit histórico, visibilidade local e conjunção ISS × alertas 5°×5°</p>
+          </div>
+          <span id="telDriveBadge" class="mono text-[11px] text-amber-300">—</span>
+        </div>
+        <div id="telChosenBox" class="mt-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-slate-200"></div>
+        <div id="telCandidatesGrid" class="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
     </section>
 
     <!-- TAB 3: CLIMATE & GEO HAZARDS -->
@@ -360,6 +384,18 @@
             Catálogos históricos consolidados para correlação tectônica (erupções, tsunamis e tensores de momento centroide).
           </p>
         </div>
+      </div>
+      <!-- Autonomous Telescope Pointing & ISS Live Conjunction -->
+      <div class="panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Telescópio Autônomo — Momento de Contemplar &amp; ISS</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Sintonia orientada por ε_novelty, déficit histórico, visibilidade local e conjunção ISS × alertas 5°×5°</p>
+          </div>
+          <span id="telDriveBadge" class="mono text-[11px] text-amber-300">—</span>
+        </div>
+        <div id="telChosenBox" class="mt-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-slate-200"></div>
+        <div id="telCandidatesGrid" class="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
     </section>
 
@@ -459,6 +495,18 @@
             </table>
           </div>
         </div>
+      </div>
+      <!-- Autonomous Telescope Pointing & ISS Live Conjunction -->
+      <div class="panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Telescópio Autônomo — Momento de Contemplar &amp; ISS</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Sintonia orientada por ε_novelty, déficit histórico, visibilidade local e conjunção ISS × alertas 5°×5°</p>
+          </div>
+          <span id="telDriveBadge" class="mono text-[11px] text-amber-300">—</span>
+        </div>
+        <div id="telChosenBox" class="mt-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-slate-200"></div>
+        <div id="telCandidatesGrid" class="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
     </section>
 
@@ -842,6 +890,40 @@
                 </div>`;
             });
         });
+      }
+
+      // ISS Footprint + Marker (from telescope.iss_live)
+      const iss = state.data.orbital_signals?.telescope?.iss_live;
+      if (iss && iss.ok && iss.latitude != null && iss.longitude != null) {
+        const issLayer = g.append('g').attr('class', 'iss-layer');
+        const circleGen = d3.geoCircle().center([iss.longitude, iss.latitude]).radius(20.1);
+        issLayer.append('path')
+          .datum(circleGen())
+          .attr('d', path)
+          .attr('fill', 'rgba(34, 211, 238, 0.08)')
+          .attr('stroke', 'rgba(34, 211, 238, 0.65)')
+          .attr('stroke-dasharray', '4,3')
+          .attr('stroke-width', 1.2);
+        const ipt = projection([iss.longitude, iss.latitude]);
+        if (ipt) {
+          issLayer.append('circle')
+            .attr('cx', ipt[0]).attr('cy', ipt[1]).attr('r', 5.5)
+            .attr('fill', '#22d3ee').attr('stroke', '#082f49').attr('stroke-width', 1.5)
+            .style('cursor', 'pointer')
+            .on('mousemove', (evt) => {
+              showTip(evt, `
+                <div class="mono text-cyan-300 font-semibold">🛰️ ISS (25544)</div>
+                <div class="mt-1 text-slate-300">Alt: <b class="mono">${esc(iss.altitude_km)} km</b> · Vel: <b class="mono">${esc(iss.velocity_kmh)} km/h</b></div>
+                <div class="text-slate-400">Visibilidade: ${esc(iss.visibility)} · Footprint: ${esc(iss.footprint_km)} km</div>
+                <div class="text-amber-300 mt-0.5">Células em alerta no footprint: ${esc(iss.conjunction_count ?? 0)}</div>
+              `);
+            })
+            .on('mouseleave', hideTip);
+          issLayer.append('text')
+            .attr('x', ipt[0] + 8).attr('y', ipt[1] + 3)
+            .attr('fill', '#22d3ee').attr('font-size', '10px').attr('font-family', 'JetBrains Mono')
+            .text('ISS');
+        }
       }
 
       // Seismic Events Layer
@@ -1235,6 +1317,30 @@
       ).join('');
       document.getElementById('euclidTbody').innerHTML = (ac.euclid_quasars || []).map(q =>
         `<tr class="hover:bg-slate-800/35"><td class="py-2 px-3 mono text-slate-100">${esc(q.id)}</td><td class="py-2 px-3 mono text-slate-300">${esc(q.ra)}</td><td class="py-2 px-3 mono text-slate-300">${esc(q.dec)}</td><td class="py-2 px-3 mono text-amber-300 font-semibold">${esc(q.z)}</td><td class="py-2 px-3 mono text-cyan-300">${esc(q.sector || '—')}</td></tr>`
+      ).join('');
+
+      // Autonomous Telescope Pointing
+      const tel = orb.telescope || {};
+      const drv = tel.internal_drive || {};
+      const ch = tel.chosen_target;
+      document.getElementById('telDriveBadge').textContent =
+        `ε_nov=${drv.epsilon_novelty ?? '—'} · gain=${drv.curiosity_gain ?? '—'} · INRC=${drv.inrc_recommended ?? '—'}`;
+      document.getElementById('telChosenBox').innerHTML = ch
+        ? `<div class="flex flex-wrap items-center justify-between gap-2">
+             <div><span class="mono font-bold text-cyan-300">ALVO ESCOLHIDO: ${esc(ch.target)}</span> <span class="mono text-slate-400">(${esc(ch.kind)}, score ${esc(ch.score)})</span></div>
+             ${ch.viewer_url ? `<a href="${esc(ch.viewer_url)}" target="_blank" rel="noopener" class="mono rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-1 text-[11px] text-cyan-200 hover:bg-cyan-500/30">Abrir Céu Público (Legacy Survey)</a>` : ''}
+           </div>
+           <div class="text-slate-300 mt-1">${esc(ch.reason)}</div>`
+        : 'Aguardando próximo ciclo do sintonizador.';
+      document.getElementById('telCandidatesGrid').innerHTML = (tel.ranked_candidates || []).slice(0, 8).map(c =>
+        `<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5 text-xs">
+           <div class="flex items-center justify-between gap-1">
+             <span class="mono font-semibold text-slate-100 truncate">${esc(c.target)}</span>
+             <span class="mono text-[10px] text-amber-300">${esc(c.score)}</span>
+           </div>
+           <div class="text-[11px] text-slate-400 mt-1">${esc(c.reason)}</div>
+           ${c.viewer_url ? `<a href="${esc(c.viewer_url)}" target="_blank" rel="noopener" class="inline-block mt-1.5 mono text-[10px] text-cyan-400 hover:underline">Ver região (RA ${esc(c.ra_deg)}°, Dec ${esc(c.dec_deg)}°) ↗</a>` : ''}
+         </div>`
       ).join('');
     }
 
