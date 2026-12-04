@@ -196,7 +196,7 @@
           <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2.5">
               <span class="text-slate-400">Mag mínima:</span>
-              <input id="magFilter" type="range" min="4.0" max="6.5" step="0.5" value="4.0" class="w-28 accent-cyan-400 cursor-pointer">
+              <input id="magFilter" type="range" min="4.0" max="8.0" step="0.5" value="4.0" class="w-28 accent-cyan-400 cursor-pointer">
               <span id="magFilterVal" class="mono font-semibold text-cyan-300">M≥4.0</span>
             </div>
             <div class="flex items-center gap-1.5">
@@ -237,7 +237,11 @@
             </div>
             <span id="recentCountBadge" class="mono rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">0</span>
           </div>
-          <div id="recentEventsList" class="mt-3 space-y-2 overflow-y-auto custom-scroll max-h-[470px] pr-1"></div>
+          <div class="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/5 px-3 py-2.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-300/90">Destaques M≥6.5 (90d)</div>
+            <div id="bigQuakesList" class="mt-2 space-y-1.5"></div>
+          </div>
+          <div id="recentEventsList" class="mt-3 space-y-2 overflow-y-auto custom-scroll max-h-[380px] pr-1"></div>
         </div>
       </div>
     </section>
@@ -901,7 +905,7 @@
           .join('circle')
           .attr('cx', d => (projection([d.lon, d.lat]) || [-999, -999])[0])
           .attr('cy', d => (projection([d.lon, d.lat]) || [-999, -999])[1])
-          .attr('r', d => d.id === state.selectedQuakeId ? Math.max(7, d.m * 1.45) : Math.max(2.4, (d.m - 3.3) * 2.1))
+          .attr('r', d => d.id === state.selectedQuakeId ? Math.max(7, d.m * 1.45) : Math.max(2.4, Math.pow(Math.max(0, d.m - 3.0), 1.35) * 1.6))
           .attr('fill', d => d.m >= 6.0 ? '#fb7185' : d.m >= 5.0 ? '#fbbf24' : '#38bdf8')
           .attr('fill-opacity', d => d.id === state.selectedQuakeId ? 0.95 : 0.72)
           .attr('stroke', d => d.id === state.selectedQuakeId ? '#ffffff' : 'rgba(15, 23, 42, 0.85)')
@@ -916,6 +920,21 @@
           })
           .on('mouseleave', hideTip)
           .on('click', (_evt, d) => selectQuake(d));
+      }
+
+      // Magnitude labels for major events (M>=6.0)
+      if (state.showQuakes) {
+        const labelLayer = g.append('g').attr('class', 'quake-label-layer');
+        filtered.filter(d => Number(d.m) >= 6.0).forEach(d => {
+          const pt = projection([d.lon, d.lat]);
+          if (!pt) return;
+          labelLayer.append('text')
+            .attr('x', pt[0] + 7).attr('y', pt[1] - 7)
+            .attr('fill', '#fda4af').attr('font-size', '10px').attr('font-weight', '600')
+            .attr('font-family', 'JetBrains Mono')
+            .attr('stroke', 'rgba(6,10,16,0.92)').attr('stroke-width', '3').attr('paint-order', 'stroke')
+            .text('M' + Number(d.m).toFixed(1));
+        });
       }
 
       document.getElementById('mapSubtitle').textContent =
@@ -973,6 +992,30 @@
             selectQuake(item);
             renderRecentEventsList();
           }
+        });
+      });
+    }
+
+    function renderBigQuakes() {
+      const box = document.getElementById('bigQuakesList');
+      if (!box) return;
+      const big = ((state.data.events_90d && state.data.events_90d.events) || [])
+        .filter(e => Number(e.m) >= 6.5)
+        .sort((a, b) => Number(b.m) - Number(a.m))
+        .slice(0, 12);
+      if (!big.length) {
+        box.innerHTML = '<div class="text-[11px] text-slate-500">Nenhum evento M≥6.5 na janela de 90 dias.</div>';
+        return;
+      }
+      box.innerHTML = big.map(e => `
+        <button type="button" data-bqid="${esc(e.id)}" class="big-quake-item w-full text-left rounded-lg border border-slate-800/70 bg-slate-900/50 px-2.5 py-1.5 hover:border-rose-500/40 transition flex items-center justify-between gap-2">
+          <span class="min-w-0"><span class="block truncate text-[11px] text-slate-300">${esc(e.place)}</span><span class="mono block text-[10px] text-slate-500">${esc((e.t || '').replace('T', ' ').slice(0, 16))} UTC</span></span>
+          <span class="mono shrink-0 rounded-md border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-bold text-rose-300">M${Number(e.m).toFixed(1)}</span>
+        </button>`).join('');
+      box.querySelectorAll('.big-quake-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = big.find(x => x.id === btn.dataset.bqid);
+          if (item) selectQuake(item);
         });
       });
     }
@@ -1373,6 +1416,7 @@
       if (state.activeTab === 'overview') {
         renderWorldMap();
         renderRecentEventsList();
+        renderBigQuakes();
       } else if (state.activeTab === 'predictions') {
         renderPredictionsView();
       } else if (state.activeTab === 'climate') {
