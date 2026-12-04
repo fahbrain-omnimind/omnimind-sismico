@@ -318,6 +318,18 @@
           </table>
         </div>
       </div>
+
+      <!-- Confirmed Predictions with News Coverage (GDELT) -->
+      <div class="panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-100">Previsões Confirmadas com Cobertura de Notícias</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Cruzamento automático GDELT DOC 2.0 — eventos M≥6.5 verificados com links de cobertura jornalística</p>
+          </div>
+          <span id="newsCoverageCount" class="mono text-[11px] text-slate-400"></span>
+        </div>
+        <div id="confirmedNewsList" class="mt-3 space-y-2.5 max-h-[380px] overflow-y-auto custom-scroll"></div>
+      </div>
     </section>
 
     <!-- TAB 3: CLIMATE & GEO HAZARDS -->
@@ -1089,6 +1101,36 @@
       });
 
       renderAlertsTable();
+      renderConfirmedNews();
+    }
+
+    function renderConfirmedNews() {
+      const list = document.getElementById('confirmedNewsList');
+      const countEl = document.getElementById('newsCoverageCount');
+      const items = (state.data.predictions && state.data.predictions.confirmed_news) || [];
+      if (countEl) countEl.textContent = `${fmt(items.length)} eventos com cobertura`;
+      if (!list) return;
+      if (!items.length) {
+        list.innerHTML = '<p class="text-xs text-slate-500 py-3">Nenhuma previsão confirmada com links de notícias ainda — o cruzamento GDELT roda a cada ciclo de sincronização (~16 min).</p>';
+        return;
+      }
+      list.innerHTML = items.map(n => {
+        const arts = (n.articles || []);
+        const shown = arts.slice(0, 4).map(a =>
+          `<a href="${esc(a.url)}" target="_blank" rel="noopener" class="block truncate text-[11px] text-cyan-300/90 hover:text-cyan-200 hover:underline" title="${esc(a.title)}">${esc(a.title)} <span class="text-slate-500">· ${esc(a.domain || '')}</span></a>`
+        ).join('');
+        const extra = arts.length > 4 ? `<span class="text-[10px] text-slate-500">+${arts.length - 4} fontes</span>` : '';
+        const magCls = Number(n.magnitude) >= 7 ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300';
+        return `<div class="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="mono rounded px-1.5 py-0.5 text-[11px] font-semibold ${magCls}">M${esc(n.magnitude)}</span>
+            <span class="text-slate-200 font-medium">${esc(n.place || '')}</span>
+            <span class="mono text-[10px] text-slate-500">${esc((n.event_time || '').replace('T', ' ').slice(0, 16))} UTC</span>
+            <span class="mono text-[10px] text-slate-500">célula ${esc(n.cell_lat)}, ${esc(n.cell_lon)}</span>
+          </div>
+          <div class="mt-1.5 space-y-0.5">${shown}${extra}</div>
+        </div>`;
+      }).join('');
     }
 
     function renderAlertsTable() {
