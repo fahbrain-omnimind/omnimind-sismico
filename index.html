@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17" integrity="sha384-igm5BeiBt36UU4gqwWS7imYmelpTsZlQ45FZf+XBn9MuJbn4nQr7yx1yFydocC/K" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge" crossorigin="anonymous"></script>
   <style>
     :root {
       --bg-base: #060a10;
@@ -196,12 +196,12 @@
           <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2.5">
               <span class="text-slate-400">Mag mínima:</span>
-              <input id="magFilter" type="range" min="4.0" max="8.0" step="0.5" value="4.0" class="w-28 accent-cyan-400 cursor-pointer">
+              <input id="magFilter" aria-label="Magnitude mínima" type="range" min="4.0" max="8.0" step="0.5" value="4.0" class="w-28 accent-cyan-400 cursor-pointer">
               <span id="magFilterVal" class="mono font-semibold text-cyan-300">M≥4.0</span>
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-slate-400">Profundidade:</span>
-              <select id="depthFilter" class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:outline-none">
+              <select id="depthFilter" aria-label="Profundidade" class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:outline-none">
                 <option value="all">Todas</option>
                 <option value="shallow">Rasa (&lt;70 km)</option>
                 <option value="intermediate">Intermediária (70–300 km)</option>
@@ -288,8 +288,8 @@
             <p class="text-xs text-slate-400 mt-0.5">PPV Bayesiano via prior de Poisson (30d) · Clique nos cabeçalhos para ordenar</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <input id="alertSearch" type="search" placeholder="Filtrar lat, lon ou tendência…" class="rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none">
-            <select id="trackFilter" class="rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
+            <input id="alertSearch" aria-label="Filtrar alertas por latitude, longitude ou tendência" type="search" placeholder="Filtrar lat, lon ou tendência…" class="rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none">
+            <select id="trackFilter" aria-label="Track record" class="rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
               <option value="all">Track record: Todos</option>
               <option value="proven">proven</option>
               <option value="promising">promising</option>
@@ -343,7 +343,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div id="climateToggles" class="flex flex-wrap items-center gap-1.5"></div>
-            <select id="climateWindow" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200">
+            <select id="climateWindow" aria-label="Janela climática" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200">
               <option value="24" selected>24 meses</option>
               <option value="60">60 meses (5 anos)</option>
             </select>
